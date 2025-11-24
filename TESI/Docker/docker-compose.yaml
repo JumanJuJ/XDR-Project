@@ -1,0 +1,64 @@
+
+services:
+  attacker:
+    build: ./attacker
+    container_name: attacker
+    network_mode: host
+
+    #networks:
+     # cyber_net:
+      #  ipv4_address: 172.25.0.10
+    tty: true
+    stdin_open: true
+    # Script di attacco, log, ecc.
+    command: ["sh", "-c", "while true; do ping 172.19.80.1; sleep 1; done"]
+
+    volumes:
+      - ./attacker/scripts:/opt/attacks
+      - ./attacker/logs:/opt/logs
+
+
+  victim:
+    build:
+      context: ..
+      dockerfile: Docker/victim/Dockerfile
+    container_name: victim
+    network_mode: host
+    #networks:
+      #cyber_net:
+        #ipv4_address: 172.25.0.20
+    tty: true
+    stdin_open: true
+    volumes:
+      - ./victim/data:/data
+      - ../Backend/XDR-Agent/logs:/var/log/XDR
+      - ../Backend/XDR-Agent/captures:/var/captures
+
+
+
+  manager:
+    build: ./XDR-manager
+    container_name: XDR-managers
+    networks:
+      cyber_net:
+        ipv4_address: 172.25.0.30
+    tty: true
+    stdin_open: true
+    # esponi la porta della tua API / server
+    ports:
+      - "8080:8080"
+    # Log / regole / config del manager
+    volumes:
+      - ./manager/config:/app/config
+      - ./manager/rules:/app/rules
+      - ./manager/logs:/app/logs
+
+
+
+networks:
+  cyber_net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.25.0.0/16
+          gateway: 172.25.0.1
